@@ -1,4 +1,4 @@
-﻿"""Creator tests - covers error paths and visualizer integration."""
+"""Creator tests - covers error paths and visualizer integration."""
 
 from __future__ import annotations
 import json
