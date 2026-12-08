@@ -1,4 +1,4 @@
-﻿"""hermes-studio utility helpers — retry, hashing, etc."""
+"""hermes-studio utility helpers — retry, hashing, etc."""
 
 from .retry import (
     Attempt,

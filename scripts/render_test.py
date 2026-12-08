@@ -1,4 +1,4 @@
-﻿"""
+"""
 scripts/render_test.py - Day 12 CLI verification for the FAL image pipeline.
 
 Generates a single image through Creator.render_image() without needing the
