@@ -10,7 +10,7 @@ Built for the [Hermes Agent Creative Hackathon](https://x.com/NousResearch/statu
 
 ## Status
 
-This is a **work in progress** — shipped publicly on day 1 of the 16-day hackathon. See the [build log](https://x.com/Kubo100x) for daily progress. Expect breakage. PRs welcome.
+This is a **work in progress** — shipped publicly on day 1 of the 16-day hackathon. See the [build log](https://x.com/kubo) for daily progress. Expect breakage. PRs welcome.
 
 ## The archetype architecture
 
@@ -53,7 +53,7 @@ hermes-studio organises its functionality into eight named components. Each hook
 
 ```bash
 # Coming soon — during the hackathon, install from source:
-git clone https://github.com/Kubo100x/hermes-studio.git
+git clone https://github.com/Kubo-cmd/hermes-studio.git
 cd hermes-studio
 pip install -e .
 
