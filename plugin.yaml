@@ -4,7 +4,7 @@ description: >
   A creative surface for Hermes Agent. Eight archetype components that give
   Hermes a visual canvas, secret redaction, session-scoped memory, subagent
   watchdogs, and multi-modal output rendering.
-author: Kubo100x
+author: kubo
 license: MIT
 
 provides_tools:
