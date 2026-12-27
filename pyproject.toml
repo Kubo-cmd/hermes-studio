@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "A creative surface for Hermes Agent — canvas, timeline, and multi-modal tools."
 readme = "README.md"
 license = { text = "MIT" }
-authors = [{ name = "Kubo100x" }]
+authors = [{ name = "kubo" }]
 requires-python = ">=3.10"
 dependencies = [
   "fastapi>=0.110",
