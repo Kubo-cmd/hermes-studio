@@ -23,18 +23,24 @@ _STEP_SPLITTERS = re.compile(r"(?:\bthen\b|\bafter that\b|\bnext\b|[.;]\s+)", re
 
 
 class Architect:
-    def pre_llm_call(self, messages: list[dict], **kwargs: Any) -> None:
-        """Observational hook — extracts a rough plan from the latest user
-        message, but returns None so messages aren't modified."""
-        if not messages:
+    def pre_llm_call(
+        self,
+        session_id: str,
+        user_message: str,
+        conversation_history: list[dict],
+        is_first_turn: bool,
+        model: str,
+        platform: str,
+        **kwargs: Any,
+    ) -> None:
+        """Observe the current Hermes v0.19 turn payload without mutating it."""
+        if not isinstance(user_message, str) or not user_message:
             return None
-        last = messages[-1]
-        if last.get("role") != "user":
-            return None
-        content = last.get("content") or ""
-        if not isinstance(content, str):
-            return None
-        steps = [s.strip() for s in _STEP_SPLITTERS.split(content) if s.strip()]
+        steps = [
+            step.strip()
+            for step in _STEP_SPLITTERS.split(user_message)
+            if step.strip()
+        ]
         if len(steps) <= 1:
             return None
         # Plan extraction would be surfaced via ctx.emit_event in a

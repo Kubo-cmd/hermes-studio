@@ -5,7 +5,7 @@ This is the plugin entry point. It registers eight archetype components
 with the Hermes plugin system:
 
     Architect  — task decomposition (pre_llm_call hook)
-    Guardian   — secret redaction (pre_llm_call + post_tool_call hooks)
+    Guardian   — secret redaction (transform_tool_result hook)
     Keeper     — session-scoped memory (session lifecycle hooks)
     Shadow     — subagent watchdog (post_tool_call hook)
     Creator    — multi-modal rendering tools
@@ -83,26 +83,31 @@ def register(ctx) -> None:
     # ----- Tools (Creator + Timeline) -----
     ctx.register_tool(
         name="studio_render_image",
+        toolset="hermes_studio",
         schema=STUDIO_RENDER_IMAGE_SCHEMA,
         handler=lambda args, **kw: creator.render_image(args, **kw),
     )
     ctx.register_tool(
         name="studio_render_3d",
+        toolset="hermes_studio",
         schema=STUDIO_RENDER_3D_SCHEMA,
         handler=lambda args, **kw: creator.render_3d(args, **kw),
     )
     ctx.register_tool(
         name="studio_render_video",
+        toolset="hermes_studio",
         schema=STUDIO_RENDER_VIDEO_SCHEMA,
         handler=lambda args, **kw: creator.render_video(args, **kw),
     )
     ctx.register_tool(
         name="studio_render_audio",
+        toolset="hermes_studio",
         schema=STUDIO_RENDER_AUDIO_SCHEMA,
         handler=lambda args, **kw: creator.render_audio(args, **kw),
     )
     ctx.register_tool(
         name="studio_timeline_fork",
+        toolset="hermes_studio",
         schema=STUDIO_TIMELINE_FORK_SCHEMA,
         handler=lambda args, **kw: keeper.fork(args, **kw),
     )
@@ -111,18 +116,17 @@ def register(ctx) -> None:
     ctx.register_hook("on_session_start", keeper.on_session_start)
     ctx.register_hook("on_session_end", keeper.on_session_end)
 
-    # Pre-LLM: Guardian sanitizes outgoing context; Architect annotates plan.
-    ctx.register_hook("pre_llm_call", guardian.pre_llm_call)
+    # Pre-LLM: Architect annotates the current turn with a plan.
     ctx.register_hook("pre_llm_call", architect.pre_llm_call)
 
-    # Post tool-call: Guardian redacts results, Shadow records timings,
-    # Seeker logs trajectories, Visualizer pushes to canvas.
-    ctx.register_hook("post_tool_call", guardian.post_tool_call)
+    # Transform tool results before the model sees them. Observer hooks run
+    # separately after execution for timings, telemetry, and canvas events.
+    ctx.register_hook("transform_tool_result", guardian.transform_tool_result)
     ctx.register_hook("post_tool_call", shadow.post_tool_call)
     ctx.register_hook("post_tool_call", seeker.post_tool_call)
     ctx.register_hook("post_tool_call", visualizer.post_tool_call)
 
-    log.info("hermes-studio registered: 8 archetypes, 5 tools, 4 hooks")
+    log.info("hermes-studio registered: 8 archetypes, 5 tools, 5 hook events")
 
 
 def shutdown() -> None:

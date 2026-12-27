@@ -16,6 +16,7 @@ provides_tools:
 
 provides_hooks:
   - pre_llm_call
+  - transform_tool_result
   - post_tool_call
   - on_session_start
   - on_session_end
@@ -40,3 +41,6 @@ requires_env:
     description: Tripo3D key for text-to-3D. Optional.
     url: https://platform.tripo3d.ai/
     secret: true
+
+# The registered hook payloads require Hermes Agent 0.19 or newer.
+min_hermes_version: "0.19.0"

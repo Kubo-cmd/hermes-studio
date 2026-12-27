@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 import json
+import sys
+import types
+import urllib.request
 import pytest
 
 from hermes_studio.archetypes.balancer import Balancer
@@ -35,6 +38,64 @@ def test_render_3d_missing_tripo3d_key_returns_actionable_error(creator, monkeyp
     assert out["error"] == "backend_not_configured"
     assert out["missing_env"] == "TRIPO3D_API_KEY"
     assert "tripo3d" in out["how_to_fix"].lower()
+
+
+def test_render_image_fails_closed_when_artifact_download_fails(creator, monkeypatch):
+    monkeypatch.setenv("FAL_KEY", "test-key")
+    monkeypatch.setitem(sys.modules, "fal_client", types.SimpleNamespace(
+        run=lambda *args, **kwargs: {"images": [{"url": "https://invalid.example/image.jpg"}]},
+    ))
+    monkeypatch.setattr(creator, "_download", lambda url, dst: False)
+
+    out = json.loads(creator.render_image(args={"prompt": "x"}))
+
+    assert out["ok"] is False
+    assert out["error"] == "artifact_download_failed"
+    assert creator.visualizer._replay == []
+
+
+def test_render_3d_fails_closed_when_artifact_download_fails(creator, monkeypatch):
+    from hermes_studio.backends import tripo3d
+
+    monkeypatch.setenv("TRIPO3D_API_KEY", "test-key")
+    monkeypatch.setattr(tripo3d, "text_to_glb", lambda *args, **kwargs: "https://invalid.example/model.glb")
+    monkeypatch.setattr(creator, "_download", lambda url, dst: False)
+
+    out = json.loads(creator.render_3d(args={"prompt": "x"}))
+
+    assert out["ok"] is False
+    assert out["error"] == "artifact_download_failed"
+    assert creator.visualizer._replay == []
+
+
+def test_download_requires_a_nonempty_file(creator, monkeypatch, tmp_path):
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return b""
+
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *args, **kwargs: Response())
+    dst = tmp_path / "empty.bin"
+
+    assert creator._download("https://invalid.example/empty", dst) is False
+    assert not dst.exists()
+
+
+def test_download_removes_stale_file_after_failure(creator, monkeypatch, tmp_path):
+    def fail(*args, **kwargs):
+        raise OSError("network unavailable")
+
+    monkeypatch.setattr(urllib.request, "urlopen", fail)
+    dst = tmp_path / "stale.bin"
+    dst.write_bytes(b"stale")
+
+    assert creator._download("https://invalid.example/fail", dst) is False
+    assert not dst.exists()
 
 
 def test_render_video_returns_not_yet_implemented(creator):

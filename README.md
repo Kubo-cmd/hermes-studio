@@ -19,7 +19,7 @@ hermes-studio organises its functionality into eight named components. Each hook
 | Archetype | What it does | Hermes integration point |
 |---|---|---|
 | **Architect** | Observational plan extraction | `pre_llm_call` hook |
-| **Guardian** | Secret redaction (addresses leaked credentials in tool output) | `pre_llm_call` + `post_tool_call` hooks |
+| **Guardian** | Secret redaction of normal-path tool results before model conversation history | `transform_tool_result` hook |
 | **Keeper** | Per-profile, per-session append-only timeline | `on_session_start` / `on_session_end` |
 | **Shadow** | Tool-call classification (slow / stuck) for visibility during long runs | `post_tool_call` hook |
 | **Creator** | Multi-modal rendering: image, 3D, video, audio | tool handlers |
@@ -30,7 +30,7 @@ hermes-studio organises its functionality into eight named components. Each hook
 ## What works in v0.1
 
 - [x] Plugin manifest (`plugin.yaml`) and Hermes plugin registration
-- [x] Guardian: pattern-based secret redaction, hooked into both pre-LLM context and post-tool output
+- [x] Guardian: pattern-based transformation of normal-path tool results before model conversation history
 - [x] Keeper: SQLite-backed timeline with per-profile schema isolation, append + list + fork APIs
 - [x] Shadow: tool-call duration classification and reporting
 - [x] Visualizer: in-memory canvas event stream with replay buffer, FastAPI websocket route
@@ -51,8 +51,11 @@ hermes-studio organises its functionality into eight named components. Each hook
 
 ## Install
 
+Requires Python 3.11+ and Hermes Agent 0.19.0+.
+
 ```bash
 # Coming soon — during the hackathon, install from source:
+# Install from source:
 git clone https://github.com/Kubo-cmd/hermes-studio.git
 cd hermes-studio
 pip install -e .

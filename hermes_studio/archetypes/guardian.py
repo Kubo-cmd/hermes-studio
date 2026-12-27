@@ -2,9 +2,8 @@
 Guardian — the secret redactor.
 
 Addresses Hermes issue #10520 (plaintext passwords leaked to Telegram).
-Hooks into pre_llm_call (to redact outgoing context, though in practice
-secrets shouldn't flow out of the user side) and post_tool_call (to redact
-tool outputs before they stream back to the user-facing gateway).
+Hooks into transform_tool_result, which can replace a normal-path tool result
+before Hermes appends it to conversation history for the model.
 
 This is additive to Hermes's own privacy.redact_pii — Guardian focuses
 specifically on credentials that show up in browser automation flows,
@@ -70,43 +69,20 @@ class Guardian:
     def __init__(self) -> None:
         self._redaction_count: int = 0
 
-    def pre_llm_call(self, messages: list[dict], **kwargs: Any) -> list[dict] | None:
-        """Redact outbound messages before they reach the LLM provider.
+    def transform_tool_result(
+        self, tool_name: str, result: Any, **kwargs: Any
+    ) -> str | None:
+        """Redact a tool result before it enters the conversation.
 
-        Hermes's pre_llm_call hook convention: if the hook returns a value,
-        it replaces `messages`. If it returns None, messages are unchanged.
-        """
-        changed = False
-        for m in messages:
-            content = m.get("content")
-            if isinstance(content, str):
-                new, fired = redact(content)
-                if fired:
-                    m["content"] = new
-                    self._redaction_count += len(fired)
-                    changed = True
-            elif isinstance(content, list):
-                # Multi-modal content blocks
-                for block in content:
-                    if isinstance(block, dict) and block.get("type") == "text":
-                        new, fired = redact(block.get("text", ""))
-                        if fired:
-                            block["text"] = new
-                            self._redaction_count += len(fired)
-                            changed = True
-        return messages if changed else None
-
-    def post_tool_call(self, tool_name: str, result: str, **kwargs: Any) -> str | None:
-        """Redact tool results before they go back into the conversation.
-
-        Returning a string replaces the result; returning None leaves it.
+        Hermes v0.19 uses the first string returned by a registered transform.
+        Returning None leaves the result unchanged and allows later transforms.
         """
         if not isinstance(result, str):
             return None
-        new, fired = redact(result)
+        redacted, fired = redact(result)
         if fired:
             self._redaction_count += len(fired)
-            return new
+            return redacted
         return None
 
     @property

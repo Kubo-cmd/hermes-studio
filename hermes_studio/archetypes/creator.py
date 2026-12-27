@@ -109,7 +109,13 @@ class Creator:
             })
 
         local_path = _media_dir() / ("img_" + uuid.uuid4().hex + ".jpg")
-        self._download(image_url, local_path)
+        if not self._download(image_url, local_path):
+            return json.dumps({
+                "ok": False,
+                "tool": "studio_render_image",
+                "error": "artifact_download_failed",
+                "retry_report": report.as_dict(),
+            })
         self.visualizer.emit(
             kind="image",
             session_id=kwargs.get("session_id", ""),
@@ -138,6 +144,21 @@ class Creator:
                 f.write(r.read())
         except Exception as e:
             log.warning("download failed: %s", e)
+            try:
+                dst.unlink()
+            except OSError:
+                pass
+            return False
+        try:
+            if dst.is_file() and dst.stat().st_size > 0:
+                return True
+        except OSError:
+            pass
+        try:
+            dst.unlink()
+        except OSError:
+            pass
+        return False
 
     def render_3d(self, args, **kwargs):
         if not os.environ.get("TRIPO3D_API_KEY"):
@@ -165,7 +186,13 @@ class Creator:
             })
 
         local_path = _media_dir() / ("model_" + uuid.uuid4().hex + ".glb")
-        self._download(glb_url, local_path)
+        if not self._download(glb_url, local_path):
+            return json.dumps({
+                "ok": False,
+                "tool": "studio_render_3d",
+                "error": "artifact_download_failed",
+                "retry_report": report.as_dict(),
+            })
         self.visualizer.emit(
             kind="3d",
             session_id=kwargs.get("session_id", ""),

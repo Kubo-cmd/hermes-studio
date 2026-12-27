@@ -77,53 +77,48 @@ def test_empty_input():
     assert fired == []
 
 
-def test_guardian_post_tool_call_redacts_and_counts():
+def test_guardian_transform_tool_result_redacts_and_counts():
     g = Guardian()
     leaked = "Login result: password=hunter2"
-    replaced = g.post_tool_call(tool_name="browser_type", result=leaked)
+    replaced = g.transform_tool_result(tool_name="browser_type", result=leaked)
     assert replaced is not None
+    assert isinstance(replaced, str)
     assert "hunter2" not in replaced
     assert g.redaction_count >= 1
 
 
-def test_guardian_post_tool_call_passthrough_when_clean():
+def test_guardian_transform_tool_result_passthrough_when_clean():
     g = Guardian()
     clean = "Visited https://example.com, status 200"
-    replaced = g.post_tool_call(tool_name="browser_type", result=clean)
+    replaced = g.transform_tool_result(tool_name="browser_type", result=clean)
     # Returning None tells Hermes to keep the original result unchanged.
     assert replaced is None
     assert g.redaction_count == 0
 
 
-def test_guardian_pre_llm_call_redacts_message_content():
+def test_guardian_accepts_current_transform_keyword_payload():
     g = Guardian()
-    messages = [
-        {"role": "user", "content": "here is my token Bearer abc.def.ghi"},
-        {"role": "assistant", "content": "ok"},
-    ]
-    result = g.pre_llm_call(messages)
-    assert result is not None
-    assert "Bearer abc.def.ghi" not in result[0]["content"]
-    assert result[1]["content"] == "ok"
+    replaced = g.transform_tool_result(
+        tool_name="browser_type",
+        result="password=hunter2",
+        args={"selector": "#login"},
+        task_id="task-1",
+        session_id="session-1",
+        tool_call_id="call-1",
+        turn_id="turn-1",
+        api_request_id="request-1",
+        duration_ms=250,
+        status="success",
+        error_type=None,
+        error_message=None,
+        telemetry_schema_version="1",
+    )
+    assert replaced is not None
+    assert isinstance(replaced, str)
+    assert "hunter2" not in replaced
 
 
-def test_guardian_pre_llm_call_multimodal_content():
+def test_guardian_transform_tool_result_ignores_non_string_result():
     g = Guardian()
-    messages = [
-        {
-            "role": "user",
-            "content": [
-                {"type": "text", "text": "key=sk-aaaaaaaaaaaaaaaaaaaaaaaa"},
-                {"type": "image_url", "image_url": {"url": "https://example.com/x.jpg"}},
-            ],
-        }
-    ]
-    result = g.pre_llm_call(messages)
-    assert result is not None
-    assert "sk-aaaaaaaaaaaaaaaaaaaaaaaa" not in result[0]["content"][0]["text"]
-
-
-def test_guardian_pre_llm_call_returns_none_when_clean():
-    g = Guardian()
-    messages = [{"role": "user", "content": "hello world"}]
-    assert g.pre_llm_call(messages) is None
+    assert g.transform_tool_result(tool_name="browser_type", result={}) is None
+    assert g.redaction_count == 0
